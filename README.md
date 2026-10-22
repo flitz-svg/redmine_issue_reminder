@@ -17,7 +17,7 @@
 |------|-------------|
 | **Admin panel** | Filter issues by project, status, and days without activity, then send bulk reminders |
 | **Per issue** | Button on the issue view to send a one-off reminder to the assignee |
-| **Automatic (cron)** | Schedulable rake task for daily sends without manual intervention, configurable from the admin panel |
+| **Automatic (cron)** | Schedulable rake task that sends every N hours without manual intervention, configurable from the admin panel |
 
 ---
 
@@ -28,7 +28,9 @@
 - ✅ **Per-issue button** — visible to admins, the issue author, and the assignee
 - ✅ **Grouped by user** — one email per assignee containing all their issues
 - ✅ **Rake task** — integrates with cron or any scheduler
-- ✅ **Built-in configuration** — on/off toggle, inactivity days, and filters saved from *Admin → Plugins → Configure*
+- ✅ **Built-in configuration** — on/off toggle, sending frequency, inactivity days, and filters saved from *Admin → Plugins → Configure*
+- ✅ **Configurable frequency** — every 1, 2, 3, 4, 6, 8, 12 or 24 hours from a chosen start time, changeable without touching the crontab
+- ✅ **Color-coded emails** — issues with a due date are flagged by it (overdue, due soon, on track) and issues without one by days without activity (30+ days, 7+ days, recent), using Redmine's default colors and sorted by urgency
 - ✅ **Detailed logging** — every send is recorded to standard output
 
 ---
@@ -93,6 +95,8 @@ bundle exec rake redmine:issue_reminder:send RAILS_ENV=production
 Go to **Administration → Plugins → Redmine Issue Reminder → Configure** and set:
 
 - **Enable automatic reminders** — on/off toggle
+- **Sending frequency** — every 1, 2, 3, 4, 6, 8, 12 or 24 hours, or *on every cron run* (default, the cron schedule decides)
+- **Time of the first send** — anchor for the schedule; e.g. every 6 hours from 08:00 sends at 02:00, 08:00, 14:00 and 20:00 (server time)
 - **Days without activity** — how many days must pass with no activity on an issue before a reminder is sent (default: 1)
 - **Projects** — filter by specific projects (leave empty = all)
 - **Statuses** — filter by specific statuses (leave empty = all open)
@@ -107,7 +111,15 @@ Edit the crontab of the user that runs Redmine (`redmine`, `www-data`, etc.):
 crontab -e
 ```
 
-**Examples:**
+**Recommended — let the plugin control the frequency** (any option other than *on every cron run*). The cron runs hourly and the task only sends on the scheduled hours, so you can change the frequency from Redmine without editing the crontab. The settings page shows this exact line with your installation path:
+
+```cron
+0 * * * * cd /path/to/redmine && bundle exec rake redmine:issue_reminder:send RAILS_ENV=production >> /var/log/redmine_reminder.log 2>&1
+```
+
+To send outside the schedule (e.g. for testing), add `FORCE=1` to the command.
+
+**Legacy — the cron decides** (frequency set to *on every cron run*); every execution sends:
 
 ```cron
 # Every day at 8:00 AM

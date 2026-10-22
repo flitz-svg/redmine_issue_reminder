@@ -24,6 +24,7 @@ es:
   ir_col_priority: "Prioridad"
   ir_col_created: "Creado"
   ir_col_updated: "Última actualización"
+  ir_col_due_date: "Vencimiento"
   ir_label_no_updates: "Sin actualizaciones"
   ir_notice_no_issues: "No hay tickets que coincidan con los filtros aplicados."
 
@@ -51,10 +52,51 @@ es:
   ir_auto_status_enabled: "✅ Activo"
   ir_auto_status_disabled: "⏸ Inactivo"
   ir_auto_cron_title: "Cómo activar el envío automático"
-  ir_auto_cron_intro: "El envío automático se ejecuta mediante un comando de rake. Configurá un cron job en el servidor de Redmine para que se ejecute diariamente:"
-  ir_auto_cron_note: "Reemplazá /path/to/redmine con la ruta real de tu instalación y production con tu entorno."
+  ir_auto_cron_intro: "El envío automático se ejecuta mediante un comando de rake. En este modo cada ejecución del cron envía recordatorios, así que la programación del cron define la frecuencia:"
+  ir_auto_cron_intro_hourly: "Configurá el cron del servidor para que ejecute la tarea cada hora. El plugin decide en qué horas enviar según la frecuencia elegida, así que los cambios hechos acá se aplican sin tocar el crontab:"
+  ir_auto_cron_note: "La ruta y el entorno corresponden a esta instalación. Si usás rbenv o rvm, indicá la ruta completa de bundle. Para enviar fuera de horario (pruebas), agregá FORCE=1 al comando."
   ir_auto_check_empty_hint: "vacío = todos"
   ir_auto_select_all: "Seleccionar todos"
   ir_auto_select_none: "Deseleccionar todos"
   ir_auto_no_projects: "No hay proyectos activos."
   ir_auto_no_statuses: "No hay estados abiertos."
+  ir_auto_interval_label: "Frecuencia de envío"
+  ir_auto_interval_cron: "En cada ejecución del cron (la define el servidor)"
+  ir_auto_interval_every:
+    one: "Cada 1 hora"
+    other: "Cada %{count} horas"
+  ir_auto_start_hour_label: "Hora del primer envío del día"
+  ir_auto_schedule_preview: "Envíos programados (hora del servidor):"
+
+  # Estado según fecha límite (correo)
+  ir_due_overdue:
+    one: "Vencido hace 1 día"
+    other: "Vencido hace %{count} días"
+  ir_due_today: "Vence hoy"
+  ir_due_in:
+    one: "Vence mañana"
+    other: "Vence en %{count} días"
+  ir_due_on_track: "En plazo"
+  ir_due_none: "Sin fecha límite"
+  ir_due_summary_overdue:
+    one: "1 vencido"
+    other: "%{count} vencidos"
+  ir_due_summary_soon:
+    one: "1 por vencer"
+    other: "%{count} por vencer"
+  ir_due_summary_on_track:
+    one: "1 en plazo"
+    other: "%{count} en plazo"
+  ir_due_summary_stale_critical:
+    one: "1 sin actividad hace %{days}+ días"
+    other: "%{count} sin actividad hace %{days}+ días"
+  ir_due_summary_stale_warning:
+    one: "1 sin actividad hace %{days}+ días"
+    other: "%{count} sin actividad hace %{days}+ días"
+  ir_due_summary_none:
+    one: "1 con actividad reciente"
+    other: "%{count} con actividad reciente"
+  ir_idle_days:
+    zero: "Con actividad en las últimas 24 h"
+    one: "Sin actividad hace 1 día"
+    other: "Sin actividad hace %{count} días"

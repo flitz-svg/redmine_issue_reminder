@@ -24,6 +24,7 @@ en:
   ir_col_priority: "Priority"
   ir_col_created: "Created"
   ir_col_updated: "Last update"
+  ir_col_due_date: "Due date"
   ir_label_no_updates: "No updates"
   ir_notice_no_issues: "No issues match the applied filters."
 
@@ -51,10 +52,51 @@ en:
   ir_auto_status_enabled: "Active"
   ir_auto_status_disabled: "Inactive"
   ir_auto_cron_title: "How to enable automatic sending"
-  ir_auto_cron_intro: "Automatic sending is triggered by a rake command. Set up a cron job on your Redmine server to run it daily:"
-  ir_auto_cron_note: "Replace /path/to/redmine with your actual Redmine installation path and production with your environment."
+  ir_auto_cron_intro: "Automatic sending is triggered by a rake command. In this mode every cron run sends reminders, so the cron schedule defines the frequency:"
+  ir_auto_cron_intro_hourly: "Set up the server cron to run the task every hour. The plugin decides which hours to send on based on the selected frequency, so changes made here apply without editing the crontab:"
+  ir_auto_cron_note: "The path and environment match this installation. If you use rbenv or rvm, use the full path to bundle. To send outside the schedule (testing), add FORCE=1 to the command."
   ir_auto_check_empty_hint: "empty = all"
   ir_auto_select_all: "Select all"
   ir_auto_select_none: "Deselect all"
   ir_auto_no_projects: "No active projects found."
   ir_auto_no_statuses: "No open statuses found."
+  ir_auto_interval_label: "Sending frequency"
+  ir_auto_interval_cron: "On every cron run (set by the server)"
+  ir_auto_interval_every:
+    one: "Every hour"
+    other: "Every %{count} hours"
+  ir_auto_start_hour_label: "Time of the first send of the day"
+  ir_auto_schedule_preview: "Scheduled sends (server time):"
+
+  # Due date state (email)
+  ir_due_overdue:
+    one: "Overdue by 1 day"
+    other: "Overdue by %{count} days"
+  ir_due_today: "Due today"
+  ir_due_in:
+    one: "Due tomorrow"
+    other: "Due in %{count} days"
+  ir_due_on_track: "On track"
+  ir_due_none: "No due date"
+  ir_due_summary_overdue:
+    one: "1 overdue"
+    other: "%{count} overdue"
+  ir_due_summary_soon:
+    one: "1 due soon"
+    other: "%{count} due soon"
+  ir_due_summary_on_track:
+    one: "1 on track"
+    other: "%{count} on track"
+  ir_due_summary_stale_critical:
+    one: "1 idle for %{days}+ days"
+    other: "%{count} idle for %{days}+ days"
+  ir_due_summary_stale_warning:
+    one: "1 idle for %{days}+ days"
+    other: "%{count} idle for %{days}+ days"
+  ir_due_summary_none:
+    one: "1 recently active"
+    other: "%{count} recently active"
+  ir_idle_days:
+    zero: "Active in the last 24 h"
+    one: "No activity for 1 day"
+    other: "No activity for %{count} days"

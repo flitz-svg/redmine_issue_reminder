@@ -73,6 +73,10 @@
     padding: 8px 12px; border-radius: 4px; margin: 6px 0;
     white-space: pre; overflow-x: auto;
   }
+
+  /* Frecuencia */
+  .ir-schedule-preview { font-size: 12px; color: #555; margin: 6px 0 2px; }
+  .ir-schedule-preview strong { color: #628db6; }
 </style>
 
 <%# ── Toggle ── %>
@@ -87,6 +91,34 @@
   <span id="ir-badge" class="ir-badge <%= @settings['auto_enabled'] == '1' ? 'ir-badge-on' : 'ir-badge-off' %>">
     <%= @settings['auto_enabled'] == '1' ? l(:ir_auto_status_enabled) : l(:ir_auto_status_disabled) %>
   </span>
+</div>
+
+<%# ── Frecuencia ── %>
+<%
+  ir_schedule   = RedmineIssueReminder::Schedule
+  ir_interval   = ir_schedule.interval(@settings)
+  ir_start_hour = ir_schedule.start_hour(@settings)
+%>
+<div class="ir-label"><%= l(:ir_auto_interval_label) %></div>
+<select id="ir-interval" name="settings[auto_interval_hours]">
+  <% ir_schedule::INTERVALS.each do |hours| %>
+    <option value="<%= hours %>" <%= 'selected' if hours == ir_interval %>>
+      <%= hours.zero? ? l(:ir_auto_interval_cron) : l(:ir_auto_interval_every, count: hours) %>
+    </option>
+  <% end %>
+</select>
+
+<div id="ir-start-wrap" style="<%= 'display:none;' if ir_interval.zero? %>">
+  <div class="ir-label"><%= l(:ir_auto_start_hour_label) %></div>
+  <select id="ir-start-hour" name="settings[auto_start_hour]">
+    <% 24.times do |hour| %>
+      <option value="<%= hour %>" <%= 'selected' if hour == ir_start_hour %>><%= ir_schedule.format_hour(hour) %></option>
+    <% end %>
+  </select>
+  <div class="ir-schedule-preview">
+    <%= l(:ir_auto_schedule_preview) %>
+    <strong id="ir-schedule-hours"><%= ir_schedule.hours(ir_interval, ir_start_hour).map { |h| ir_schedule.format_hour(h) }.join(' · ') %></strong>
+  </div>
 </div>
 
 <%# ── Days ── %>
@@ -163,8 +195,9 @@
 <%# ── Cron ── %>
 <div class="ir-cron-box">
   <div class="ir-cron-title">⚙️ <%= l(:ir_auto_cron_title) %></div>
-  <div class="ir-cron-text"><%= l(:ir_auto_cron_intro) %></div>
-  <code class="ir-cron-code">0 8 * * * cd /opt/redmine && bundle exec rake redmine:issue_reminder:send RAILS_ENV=production >> /opt/redmine/log/issue_reminder.log 2>&1</code>
+  <div class="ir-cron-text" id="ir-cron-intro-cron" style="<%= 'display:none;' unless ir_interval.zero? %>"><%= l(:ir_auto_cron_intro) %></div>
+  <div class="ir-cron-text" id="ir-cron-intro-hourly" style="<%= 'display:none;' if ir_interval.zero? %>"><%= l(:ir_auto_cron_intro_hourly) %></div>
+  <code class="ir-cron-code"><span id="ir-cron-expr"><%= ir_schedule.cron_expression(ir_interval, ir_start_hour) %></span> cd <%= Rails.root %> && bundle exec rake redmine:issue_reminder:send RAILS_ENV=<%= Rails.env %> >> <%= Rails.root.join('log', 'issue_reminder.log') %> 2>&1</code>
   <div class="ir-cron-text" style="color:#999;"><%= l(:ir_auto_cron_note) %></div>
 </div>
 
@@ -175,8 +208,8 @@
   // Toggle on/off badge
   var t = document.getElementById('ir-toggle');
   var b = document.getElementById('ir-badge');
-  var on  = <%= l(:ir_auto_status_enabled).to_json %>;
-  var off = <%= l(:ir_auto_status_disabled).to_json %>;
+  var on  = <%= raw l(:ir_auto_status_enabled).to_json %>;
+  var off = <%= raw l(:ir_auto_status_disabled).to_json %>;
   if (t) t.addEventListener('change', function(){
     b.textContent = t.checked ? on : off;
     b.className = 'ir-badge ' + (t.checked ? 'ir-badge-on' : 'ir-badge-off');
@@ -194,5 +227,33 @@
     if (!el) return;
     el.querySelectorAll('input[type=checkbox]').forEach(function(cb) { cb.checked = checked; });
   };
+
+  // Frecuencia: mostrar hora de inicio, horarios resultantes y línea de cron
+  var interval  = document.getElementById('ir-interval');
+  var startHour = document.getElementById('ir-start-hour');
+  function irPad(h) { return (h < 10 ? '0' : '') + h + ':00'; }
+  function irShow(id, visible) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = visible ? '' : 'none';
+  }
+  function irRefreshSchedule() {
+    var n = parseInt(interval.value, 10) || 0;
+    var s = parseInt(startHour.value, 10) || 0;
+    var hours = [];
+    if (n > 0) {
+      for (var h = 0; h < 24; h++) {
+        if (((h - s) % n + n) % n === 0) hours.push(irPad(h));
+      }
+    }
+    document.getElementById('ir-schedule-hours').textContent = hours.join(' · ');
+    document.getElementById('ir-cron-expr').textContent = n > 0 ? '0 * * * *' : '0 ' + s + ' * * *';
+    irShow('ir-start-wrap', n > 0);
+    irShow('ir-cron-intro-hourly', n > 0);
+    irShow('ir-cron-intro-cron', n === 0);
+  }
+  if (interval && startHour) {
+    interval.addEventListener('change', irRefreshSchedule);
+    startHour.addEventListener('change', irRefreshSchedule);
+  }
 })();
 </script>

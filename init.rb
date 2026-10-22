@@ -4,13 +4,15 @@ Redmine::Plugin.register :redmine_issue_reminder do
   name 'Redmine Issue Reminder'
   author 'Custom'
   description 'Sends email reminders to users with assigned open issues'
-  version '1.1.0'
+  version '1.2.0'
 
   settings default: {
-    'auto_enabled'     => '0',
-    'auto_days'        => '1',
-    'auto_project_ids' => [],
-    'auto_status_ids'  => []
+    'auto_enabled'        => '0',
+    'auto_interval_hours' => '0', # 0 = cada ejecución del cron envía (comportamiento < 1.2)
+    'auto_start_hour'     => '8',
+    'auto_days'           => '1',
+    'auto_project_ids'    => [],
+    'auto_status_ids'     => []
   }, partial: 'settings/redmine_issue_reminder'
 
   menu :admin_menu,
