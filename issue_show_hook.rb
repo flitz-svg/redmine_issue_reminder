@@ -1,13 +1,14 @@
 class IssueReminderShowHook < Redmine::Hook::ViewListener
   def view_issues_show_details_bottom(context = {})
     issue = context[:issue]
-    return '' unless issue&.assigned_to.is_a?(User) && issue.assigned_to.active?
+    # Only for eligible issues (open, active assignee, configured scope) and
+    # only for users who are allowed to use it
+    return '' unless RedmineIssueReminder::Permissions.can_send_single?(User.current, issue)
 
-    send_url     = "/issues/#{issue.id}/reminder/send"
+    send_url     = "#{Redmine::Utils.relative_url_root}/issues/#{issue.id}/reminder/send"
     btn_label    = l(:ir_btn_send_single).to_json
     confirm_msg  = l(:ir_js_confirm_single,
-                     name:  issue.assigned_to.name,
-                     email: issue.assigned_to.mail).to_json
+                     name: RedmineIssueReminder::Permissions.recipient_label(User.current, issue.assigned_to)).to_json
 
     <<~HTML
       <form id="ir-hidden-form"

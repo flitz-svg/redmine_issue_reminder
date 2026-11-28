@@ -17,10 +17,11 @@
   </style>
 </head>
 <body>
-  <div class="header"><h2><%= l(:ir_mail_title) %></h2></div>
+  <div class="header"><h2><%= @sender ? l(:ir_mail_title_manual, name: @sender.name) : l(:ir_mail_title_auto) %></h2></div>
   <div class="content">
     <p><%= l(:ir_mail_greeting, name: @user.name) %><br>
-    <%= l(:ir_mail_intro, count: @rows.size) %></p>
+    <% if @sender %><%= l(:ir_mail_intro_manual, name: @sender.name, count: @rows.size) %><% else %><%= l(:ir_mail_intro_auto, count: @rows.size, days: @days) %><% end %></p>
+    <p style="margin:0 0 14px 0;color:#555;"><%= l(:ir_mail_reset_hint) %></p>
 
     <%# Resumen por estado: vencimiento o inactividad (colores por defecto de Redmine) %>
     <% if @summary.any? %>
@@ -36,12 +37,12 @@
       <thead>
         <tr>
           <th><%= l(:ir_col_id) %></th>
-          <th><%= l(:ir_col_project) %></th>
+          <th><%= l(:ir_col_tracker) %></th>
           <th><%= l(:ir_col_subject) %></th>
           <th><%= l(:ir_col_status) %></th>
           <th><%= l(:ir_col_due_date) %></th>
           <th><%= l(:ir_col_created) %></th>
-          <th><%= l(:ir_col_updated) %></th>
+          <th><%= l(:ir_col_last_activity) %></th>
         </tr>
       </thead>
       <tbody>
@@ -57,7 +58,7 @@
           %>
           <tr>
             <td style="<%= cell %>border-left:4px solid <%= st[:color] %>;"><a href="<%= url %>">#<%= issue.id %></a></td>
-            <td style="<%= cell %>"><%= issue.project.name %></td>
+            <td style="<%= cell %>"><%= issue.tracker.name %><% if @multi_project %><br><span style="color:#888;font-size:11px;"><%= issue.project.name %></span><% end %></td>
             <td style="<%= cell %>"><a href="<%= url %>"><%= issue.subject %></a></td>
             <td style="<%= cell %>"><span class="badge"><%= issue.status.name %></span></td>
             <td style="<%= cell %>white-space:nowrap;">
@@ -70,14 +71,8 @@
                 <span style="display:inline-block;margin-top:3px;padding:2px 8px;border-radius:10px;background:<%= st[:strong] %>;color:#ffffff;font-size:11px;font-weight:bold;"><%= row[:due_label] %></span>
               <% end %>
             </td>
-            <td style="<%= cell %>"><%= format_time(issue.created_on) %></td>
-            <td style="<%= cell %>">
-              <% if row[:last_note] %>
-                <%= format_time(row[:last_note].created_on) %>
-              <% else %>
-                <span class="no-update"><%= l(:ir_label_no_updates) %></span>
-              <% end %>
-            </td>
+            <td style="<%= cell %>"><%= format_time(issue.created_on, true, @user) %></td>
+            <td style="<%= cell %>"><%= format_time(issue.updated_on, true, @user) %></td>
           </tr>
         <% end %>
       </tbody>

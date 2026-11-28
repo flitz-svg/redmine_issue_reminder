@@ -121,45 +121,47 @@
   </div>
 </div>
 
-<%# ── Days ── %>
+<%# ── Projects: project module ── %>
+<% ir_projects = RedmineIssueReminder::Selection.projects %>
+<div class="ir-label"><%= l(:ir_auto_projects_label) %></div>
+<div class="ir-cron-text" style="max-width:640px;"><%= l(:ir_projects_module_hint) %></div>
+<div class="ir-cron-text" style="max-width:640px;">
+  <strong><%= ir_projects.any? ? l(:ir_projects_enabled, projects: ir_projects.map(&:name).join(', ')) : l(:ir_projects_none) %></strong>
+</div>
+<% if @settings['auto_enabled'] == '1' && ir_projects.empty? %>
+  <div class="flash warning" id="ir-no-projects-warning" style="max-width:640px;"><%= l(:ir_projects_warning) %></div>
+<% end %>
+
+<%# ── Defaults for all enabled projects ── %>
+<div class="ir-label" style="margin-top:22px;font-size:14px;"><%= l(:ir_defaults_section) %></div>
 <div class="ir-label"><%= l(:ir_auto_days_label) %></div>
 <input type="number" id="ir-days" name="settings[auto_days]"
        value="<%= @settings['auto_days'] || '1' %>" min="1">
 
-<%# ── Projects ── %>
+<%# ── Trackers ── %>
 <%
-  selected_project_ids = Array(@settings['auto_project_ids']).map(&:to_i)
-  all_projects         = Project.active.sorted
-  root_projects        = all_projects.select { |p| p.parent_id.nil? }
-  children_by_parent   = all_projects.group_by(&:parent_id)
+  selected_tracker_ids = Array(@settings['auto_tracker_ids']).map(&:to_i)
+  all_trackers         = Tracker.sorted
 %>
 <div class="ir-label">
-  <%= l(:ir_auto_projects_label) %>
+  <%= l(:ir_auto_trackers_label) %>
   <small>(<%= l(:ir_auto_check_empty_hint) %>)</small>
 </div>
 <div class="ir-check-actions">
-  <a onclick="irCheckAll('ir-projects', true)"><%= l(:ir_auto_select_all) %></a>
-  <a onclick="irCheckAll('ir-projects', false)"><%= l(:ir_auto_select_none) %></a>
+  <a onclick="irCheckAll('ir-trackers', true)"><%= l(:ir_auto_select_all) %></a>
+  <a onclick="irCheckAll('ir-trackers', false)"><%= l(:ir_auto_select_none) %></a>
 </div>
-<div class="ir-checklist" id="ir-projects">
-  <% if all_projects.empty? %>
-    <div class="ir-checklist-empty"><%= l(:ir_auto_no_projects) %></div>
+<div class="ir-checklist" id="ir-trackers">
+  <% if all_trackers.empty? %>
+    <div class="ir-checklist-empty"><%= l(:ir_auto_no_trackers) %></div>
   <% else %>
-    <% root_projects.each do |project| %>
+    <% all_trackers.each do |tracker| %>
       <div class="ir-check-item" onclick="irToggleCb(this)">
-        <input type="checkbox" name="settings[auto_project_ids][]"
-               value="<%= project.id %>" onclick="event.stopPropagation();"
-               <%= selected_project_ids.include?(project.id) ? 'checked' : '' %>>
-        <span><%= project.name %></span>
+        <input type="checkbox" name="settings[auto_tracker_ids][]"
+               value="<%= tracker.id %>" onclick="event.stopPropagation();"
+               <%= selected_tracker_ids.include?(tracker.id) ? 'checked' : '' %>>
+        <span><%= tracker.name %></span>
       </div>
-      <% (children_by_parent[project.id] || []).each do |child| %>
-        <div class="ir-check-item ir-indent" onclick="irToggleCb(this)">
-          <input type="checkbox" name="settings[auto_project_ids][]"
-                 value="<%= child.id %>" onclick="event.stopPropagation();"
-                 <%= selected_project_ids.include?(child.id) ? 'checked' : '' %>>
-          <span>└ <%= child.name %></span>
-        </div>
-      <% end %>
     <% end %>
   <% end %>
 </div>
@@ -191,6 +193,117 @@
     <% end %>
   <% end %>
 </div>
+
+<%# ── Excluded statuses ── %>
+<% excluded_status_ids = Array(@settings['auto_excluded_status_ids']).map(&:to_i) %>
+<div class="ir-label">
+  <%= l(:ir_auto_excluded_statuses_label) %>
+  <small>(<%= l(:ir_auto_excluded_statuses_hint) %>)</small>
+</div>
+<div class="ir-check-actions">
+  <a onclick="irCheckAll('ir-excluded-statuses', false)"><%= l(:ir_auto_select_none) %></a>
+</div>
+<div class="ir-checklist" id="ir-excluded-statuses">
+  <% if open_statuses.empty? %>
+    <div class="ir-checklist-empty"><%= l(:ir_auto_no_statuses) %></div>
+  <% else %>
+    <% open_statuses.each do |status| %>
+      <div class="ir-check-item" onclick="irToggleCb(this)">
+        <input type="checkbox" name="settings[auto_excluded_status_ids][]"
+               value="<%= status.id %>" onclick="event.stopPropagation();"
+               <%= excluded_status_ids.include?(status.id) ? 'checked' : '' %>>
+        <span><%= status.name %></span>
+      </div>
+    <% end %>
+  <% end %>
+</div>
+
+<%# ── Rules per project ── %>
+<% ir_rules = @settings['project_rules'] || {} %>
+<div class="ir-label" style="margin-top:22px;font-size:14px;"><%= l(:ir_rules_section) %>
+  <small>(<%= l(:ir_rules_hint) %>)</small></div>
+<% if ir_projects.empty? %>
+  <div class="ir-checklist-empty"><%= l(:ir_projects_none) %></div>
+<% else %>
+  <table class="list" style="max-width:960px;margin-top:4px;">
+    <thead>
+      <tr>
+        <th style="text-align:left;"><%= l(:ir_col_project) %></th>
+        <th style="text-align:left;"><%= l(:ir_rules_col_days) %></th>
+        <th style="text-align:left;"><%= l(:ir_rules_col_trackers) %></th>
+        <th style="text-align:left;"><%= l(:ir_rules_col_excluded) %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% ir_projects.each do |project| %>
+        <%
+          rule       = ir_rules[project.id.to_s] || {}
+          r_trackers = Array(rule['tracker_ids']).map(&:to_i)
+          r_excluded = Array(rule['excluded_status_ids']).map(&:to_i)
+          prefix     = "settings[project_rules][#{project.id}]"
+        %>
+        <tr style="vertical-align:top;">
+          <td><strong><%= project.name %></strong></td>
+          <td>
+            <input type="number" min="1" name="<%= prefix %>[days]" value="<%= rule['days'] %>"
+                   placeholder="<%= @settings['auto_days'] || '1' %>" style="width:60px;">
+          </td>
+          <td>
+            <% project.trackers.sorted.each do |tracker| %>
+              <div class="ir-check-item" style="padding:2px 0;" onclick="irToggleCb(this)">
+                <input type="checkbox" name="<%= prefix %>[tracker_ids][]" value="<%= tracker.id %>"
+                       onclick="event.stopPropagation();" <%= 'checked' if r_trackers.include?(tracker.id) %>>
+                <span><%= tracker.name %></span>
+              </div>
+            <% end %>
+          </td>
+          <td>
+            <% open_statuses.each do |status| %>
+              <div class="ir-check-item" style="padding:2px 0;" onclick="irToggleCb(this)">
+                <input type="checkbox" name="<%= prefix %>[excluded_status_ids][]" value="<%= status.id %>"
+                       onclick="event.stopPropagation();" <%= 'checked' if r_excluded.include?(status.id) %>>
+                <span><%= status.name %></span>
+              </div>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>
+<%# Keep the rules of projects that are not listed (module currently off) when saving %>
+<% ir_hidden_ids = ir_rules.respond_to?(:keys) ? ir_rules.keys.map(&:to_s) - ir_projects.map { |p| p.id.to_s } : [] %>
+<% (Project.where(id: ir_hidden_ids.map(&:to_i)).pluck(:id).map(&:to_s)).each do |project_id| %>
+  <% rule = ir_rules[project_id] || {} %>
+  <input type="hidden" name="settings[project_rules][<%= project_id %>][days]" value="<%= rule['days'] %>">
+  <% Array(rule['tracker_ids']).each do |id| %>
+    <input type="hidden" name="settings[project_rules][<%= project_id %>][tracker_ids][]" value="<%= id %>">
+  <% end %>
+  <% Array(rule['excluded_status_ids']).each do |id| %>
+    <input type="hidden" name="settings[project_rules][<%= project_id %>][excluded_status_ids][]" value="<%= id %>">
+  <% end %>
+<% end %>
+
+<%# ── Summary email ── %>
+<% summary_user_ids = Array(@settings['summary_user_ids']).map(&:to_i) %>
+<div class="ir-label" style="margin-top:22px;font-size:14px;"><%= l(:ir_summary_section) %></div>
+<div class="ir-cron-text" style="max-width:640px;"><%= l(:ir_summary_permission_hint) %></div>
+<div class="ir-label">
+  <%= l(:ir_summary_users_label) %>
+  <small>(<%= l(:ir_label_projects_hint) %>)</small>
+</div>
+<select name="settings[summary_user_ids][]" multiple size="8" style="min-width:300px;">
+  <% User.active.sorted.each do |user| %>
+    <option value="<%= user.id %>" <%= 'selected' if summary_user_ids.include?(user.id) %>><%= user.name %></option>
+  <% end %>
+</select>
+<div class="ir-label"></div>
+<input type="hidden" name="settings[summary_send_when_empty]" value="0">
+<span class="ir-check-item" style="display:inline-flex;padding-left:0;">
+  <input type="checkbox" id="ir-summary-empty" name="settings[summary_send_when_empty]" value="1"
+         <%= @settings['summary_send_when_empty'] == '1' ? 'checked' : '' %>>
+  <span><%= l(:ir_summary_send_when_empty_label) %></span>
+</span>
 
 <%# ── Cron ── %>
 <div class="ir-cron-box">
