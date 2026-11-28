@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body{font-family:Arial,sans-serif;color:#333;font-size:14px;}
+    .header{background:#628db6;color:white;padding:16px 20px;}
+    .header h2{margin:0;font-size:18px;}
+    .content{padding:20px;background:#f9f9f9;}
+    h3{font-size:15px;margin:22px 0 6px 0;color:#333;}
+    h3 small{font-weight:normal;color:#555;font-size:13px;}
+    table.ir-list{border-collapse:collapse;background:white;min-width:360px;}
+    table.ir-list th{background:#628db6;color:white;padding:8px 12px;text-align:left;font-size:13px;}
+    table.ir-list td{padding:7px 12px;border-bottom:1px solid #e0e0e0;font-size:13px;}
+    table.ir-list td.num{text-align:right;}
+    .note{font-size:12px;color:#666;margin-top:14px;}
+    .criteria{font-size:12px;color:#666;margin-top:8px;}
+    .failed{color:#aa1c1c;}
+    .footer{padding:14px 20px;font-size:12px;color:#888;background:#f0f0f0;border-top:1px solid #ddd;}
+    a{color:#628db6;text-decoration:none;}
+  </style>
+</head>
+<body>
+  <%
+    sent   = @report[:sent]
+    failed = @report[:failed]
+    crit   = Array(@report[:criteria])
+    groups = (@report[:groups] || {}).sort_by { |(project, tracker), _| [project.to_s, tracker.to_s] }
+    # Without group data: one ungrouped table built from the sent list
+    groups = [[nil, sent.to_h { |name, mail, count| [[name, mail], count] }]] if groups.empty?
+    list   = ->(names, empty) { names.any? ? names.join(', ') : l(empty) }
+  %>
+  <div class="header"><h2><%= l(:ir_summary_mail_title) %></h2></div>
+  <div class="content">
+    <p><%= l(:ir_mail_greeting, name: @user.name) %></p>
+
+    <% if sent.any? %>
+      <p><%= t(:ir_summary_intro_html, date: format_time(@report[:run_at], true, @user), people: sent.size, issues: @report[:issue_count]) %></p>
+
+      <% groups.each do |(project, tracker), counts| %>
+        <% rows = counts.sort_by { |(name, _mail), count| [-count, name.to_s] } %>
+        <% if project %>
+          <h3><%= project %> › <%= tracker %>
+            <small>— <%= t(:ir_summary_group_html, issues: rows.sum { |_, c| c }, people: rows.size) %></small></h3>
+        <% end %>
+        <table class="ir-list" cellpadding="0" cellspacing="0">
+          <thead><tr><th><%= l(:ir_summary_col_user) %></th><th><%= l(:ir_summary_col_issues) %></th></tr></thead>
+          <tbody>
+            <% rows.each do |(name, _mail), count| %>
+              <tr><td><%= name %></td><td class="num"><%= count %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+
+      <p class="note"><%= l(:ir_summary_note) %></p>
+    <% else %>
+      <p><%= l(:ir_summary_none, date: format_time(@report[:run_at], true, @user)) %></p>
+    <% end %>
+
+    <% if failed.any? %>
+      <p class="failed"><strong><%= l(:ir_summary_failed_title) %></strong></p>
+      <ul class="failed">
+        <% failed.each do |name, _mail, count, _error| %>
+          <li><%= name %> (<%= count %>)</li>
+        <% end %>
+      </ul>
+      <p class="note"><%= l(:ir_summary_failed_hint) %></p>
+    <% end %>
+
+    <% if crit.any? %>
+      <p class="criteria">
+        <strong><%= l(:ir_summary_criteria_title) %>:</strong>
+        <% crit.each do |c| %>
+          <br><%= c[:project] %>: <%= l(:ir_summary_criteria,
+                days:     c[:days],
+                trackers: list.call(c[:trackers], :ir_summary_all),
+                statuses: list.call(c[:statuses], :ir_summary_all),
+                excluded: list.call(c[:excluded], :ir_summary_none_excluded)) %>
+        <% end %>
+      </p>
+    <% end %>
+  </div>
+  <div class="footer">
+    <%= l(:ir_mail_footer, app: Setting.app_title) %> —
+    <a href="<%= Setting.protocol %>://<%= Setting.host_name %>"><%= Setting.host_name %></a>
+  </div>
+</body>
+</html>

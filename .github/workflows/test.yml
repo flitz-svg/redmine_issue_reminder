@@ -1,0 +1,56 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Redmine ${{ matrix.redmine }} / Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - redmine: '6.1-stable'
+            ruby: '3.4'
+          - redmine: '6.1-stable'
+            ruby: '3.3'
+          - redmine: '5.1-stable'
+            ruby: '3.2'
+    steps:
+      - name: Checkout Redmine
+        uses: actions/checkout@v7
+        with:
+          repository: redmine/redmine
+          ref: ${{ matrix.redmine }}
+          path: redmine
+
+      - name: Checkout plugin
+        uses: actions/checkout@v7
+        with:
+          path: redmine/plugins/redmine_issue_reminder
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+
+      - name: Install gems
+        working-directory: redmine
+        run: |
+          printf 'test:\n  adapter: sqlite3\n  database: db/test.sqlite3\n' > config/database.yml
+          bundle config set --local without 'development'
+          bundle install --jobs 4
+
+      - name: Run plugin tests
+        working-directory: redmine
+        env:
+          RAILS_ENV: test
+        run: |
+          bin/rake db:create db:migrate redmine:plugins:migrate
+          bin/rake redmine:plugins:test NAME=redmine_issue_reminder
